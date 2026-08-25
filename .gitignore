@@ -1,0 +1,58 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyd
+*.so
+*/__pycache__/
+*/*/__pycache__/
+*/*/*/__pycache__/
+
+# C & C++ build artifacts
+*.obj
+*.exe
+*.dll
+
+# Virtual Environments
+.venv/
+venv/
+env/
+ENV/
+*/.venv/
+*/venv/
+*/*/.venv/
+*/*/.venv*/
+*/*/venv/
+
+# IDE & Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+*.sublime-project
+*.sublime-workspace
+
+# OS Generated
+.DS_Store
+Thumbs.db
+Desktop.ini
+ehthumbs.db
+
+# Jupyter Notebook Checkpoints
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/
+
+# Temporary run artifacts & caches
+*.log
+crop.jpg
+cache.jpg
+cache_ch.jpg
+edge.jpg
+line.jpg
+res.jpg
+check_cache/
+*/check_cache/
+
+# Git sub-folders if any
+**/.gitattributes.bak

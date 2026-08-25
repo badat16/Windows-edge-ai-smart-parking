@@ -1,0 +1,4 @@
+insightface>=1.0.1
+onnxruntime
+opencv-python
+numpy
