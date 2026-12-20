@@ -135,8 +135,8 @@ flowchart LR
 
 ### Step 1: Clone & One-Click Automated Setup
 ```powershell
-git clone https://github.com/badat16/Smart-Parking-Management-And-Vehicle-Localization-System-Using-Face-And-License-Plate-Recognition.git
-cd Smart-Parking-Management-And-Vehicle-Localization-System-Using-Face-And-License-Plate-Recognition
+git clone https://github.com/badat16/Windows-edge-ai-smart-parking.git
+cd Windows-edge-ai-smart-parking
 
 .\setup_windows.ps1
 ```
