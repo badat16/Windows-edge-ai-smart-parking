@@ -57,7 +57,7 @@ class PlateEngine:
         det_conf: Optional[float] = None,
         ocr_conf: Optional[float] = None,
         img_size: Optional[int] = None,
-        device: str = "cpu",
+        device: Optional[str] = None,
     ):
         if detector_path is None:
             detector_path = str(config.PLATE_DETECTOR_MODEL)
@@ -69,7 +69,9 @@ class PlateEngine:
         self.det_conf = det_conf if det_conf is not None else getattr(config, "PLATE_DET_CONF", 0.25)
         self.ocr_conf = ocr_conf if ocr_conf is not None else getattr(config, "PLATE_OCR_CONF", 0.25)
         self.img_size = img_size if img_size is not None else getattr(config, "PLATE_IMG_SIZE", 640)
-        self.device = device
+        self.providers = config.get_onnx_providers(device)
+        self.device_label = config.get_device_label(self.providers)
+        self.device = "cuda" if "CUDAExecutionProvider" in self.providers else "cpu"
         self.det_iou_thresh = 0.45
 
         detector_path = str(Path(detector_path).resolve())
@@ -103,11 +105,14 @@ class PlateEngine:
             opts.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
             opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
 
-            print(f"[PlateEngine] Loading optimized ONNX plate detector: {resolved_detector} (threads={num_threads})...")
+            print(
+                f"[PlateEngine] Loading optimized ONNX plate detector: {resolved_detector} "
+                f"({self.device_label}, threads={num_threads})..."
+            )
             self.onnx_detector = ort.InferenceSession(
                 resolved_detector,
                 sess_options=opts,
-                providers=["CPUExecutionProvider"],
+                providers=self.providers,
             )
             inp = self.onnx_detector.get_inputs()[0]
             self._onnx_input_name = inp.name
@@ -133,10 +138,17 @@ class PlateEngine:
         if HAS_FAST_OCR:
             try:
                 ocr_model_name = getattr(config, "FAST_OCR_MODEL", "cct-xs-v2-global-model")
-                print(f"[PlateEngine] Initializing fast-plate-ocr ONNX engine ({ocr_model_name})...")
+                print(
+                    f"[PlateEngine] Initializing fast-plate-ocr ONNX engine "
+                    f"({ocr_model_name}, {self.device_label})..."
+                )
+                ocr_opts = ort.SessionOptions()
+                ocr_opts.intra_op_num_threads = max(1, int(getattr(config, "ONNX_NUM_THREADS", 4)))
+                ocr_opts.inter_op_num_threads = 1
                 self.fast_ocr = LicensePlateRecognizer(
                     hub_ocr_model=ocr_model_name,
-                    device="auto" if device != "cpu" else "cpu",
+                    providers=self.providers,
+                    sess_options=ocr_opts,
                 )
                 print("[PlateEngine] Fast-plate-ocr ONNX engine loaded successfully.")
             except Exception as e:

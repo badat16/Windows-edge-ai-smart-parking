@@ -138,13 +138,24 @@ flowchart LR
 git clone https://github.com/badat16/Windows-edge-ai-smart-parking.git
 cd Windows-edge-ai-smart-parking
 
+# Option A: Standard CPU setup (works on any Windows PC)
 .\setup_windows.ps1
+
+# Option B: GPU acceleration via DirectML (AMD Radeon, Intel Arc/iGPU, NVIDIA)
+.\setup_windows.ps1 -Gpu directml
+
+# Option C: GPU acceleration via NVIDIA CUDA
+.\setup_windows.ps1 -Gpu cuda
 ```
 
 ### Step 2: Launch the System
 ```powershell
-# Default dual-webcam mode (Camera 0 = Overhead Tracking, Camera 1 = Entry/Exit Gate)
+# Default dual-webcam mode (auto-selects CUDA -> DirectML -> CPU)
 .\run_windows.ps1
+
+# Explicitly force GPU or CPU inference
+.\run_windows.ps1 --device gpu
+.\run_windows.ps1 --device cpu
 
 # Single-webcam mode (share Camera 0 for both Tracking & Gate)
 .\run_windows.ps1 --cam-tracking 0 --cam-gate 0

@@ -150,6 +150,61 @@ ROI_FILL_ALPHA = 0.00   # 100% transparent interior (bên trong trong suốt, ch
 ONNX_NUM_THREADS = max(4, (os.cpu_count() or 4) // 2)
 SKIP_FRAMES = 1  # Process every frame (0), or skip frames (1, 2) to reduce CPU load
 
+# Inference Device Selection: "auto" | "cpu" | "gpu" | "cuda" | "dml"
+# - "auto": Prefers CUDA (NVIDIA) -> DirectML (AMD/Intel/NVIDIA Windows GPU) -> CPU fallback
+# - "gpu":  Same as "auto" (warns and falls back to CPU if no GPU provider is installed)
+# - "cpu":  Forces CPUExecutionProvider
+# - "cuda": Forces CUDAExecutionProvider (requires onnxruntime-gpu)
+# - "dml":  Forces DmlExecutionProvider (requires onnxruntime-directml)
+INFERENCE_DEVICE = os.environ.get("SMART_PARKING_DEVICE", "auto").strip().lower()
+
+
+def get_onnx_providers(device: str | None = None) -> list[str]:
+    """Resolve ordered ONNX Runtime execution providers based on requested device and installed runtime."""
+    import onnxruntime as ort
+
+    req = (device or INFERENCE_DEVICE or "auto").strip().lower()
+    available = ort.get_available_providers()
+
+    if req == "cpu":
+        return ["CPUExecutionProvider"]
+
+    if req == "cuda":
+        if "CUDAExecutionProvider" in available:
+            return ["CUDAExecutionProvider", "CPUExecutionProvider"]
+        print("[Device Warning] CUDAExecutionProvider not available (install onnxruntime-gpu). Falling back to CPU.")
+        return ["CPUExecutionProvider"]
+
+    if req in ("dml", "directml"):
+        if "DmlExecutionProvider" in available:
+            return ["DmlExecutionProvider", "CPUExecutionProvider"]
+        print("[Device Warning] DmlExecutionProvider not available (install onnxruntime-directml). Falling back to CPU.")
+        return ["CPUExecutionProvider"]
+
+    # "auto" or "gpu": CUDA -> DirectML -> CPU
+    for gpu_ep in ("CUDAExecutionProvider", "DmlExecutionProvider"):
+        if gpu_ep in available:
+            return [gpu_ep, "CPUExecutionProvider"]
+
+    if req == "gpu":
+        print(
+            "[Device Warning] No GPU ONNX provider installed "
+            "(run .\\setup_windows.ps1 -Gpu directml|cuda). Falling back to CPU."
+        )
+    return ["CPUExecutionProvider"]
+
+
+def get_device_label(providers: list[str]) -> str:
+    """Human-readable label for the primary ONNX Runtime execution provider."""
+    if not providers:
+        return "CPU"
+    first = providers[0]
+    if first == "CUDAExecutionProvider":
+        return "GPU (CUDA)"
+    if first == "DmlExecutionProvider":
+        return "GPU (DirectML)"
+    return "CPU"
+
 # GUI / Display
 ENABLE_GUI = True
 ENABLE_FULLSCREEN = False  # Windowed mode by default on Windows (press [T] to toggle fullscreen)

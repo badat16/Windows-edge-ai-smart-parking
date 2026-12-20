@@ -9,6 +9,8 @@ import numpy as np
 import onnxruntime as ort
 from insightface.app import FaceAnalysis
 
+import config
+
 
 class FaceEngine:
     def __init__(
@@ -18,16 +20,19 @@ class FaceEngine:
         det_size: Tuple[int, int] = (320, 320),
         min_face_size: int = 45,
         num_threads: int = 4,
+        device: Optional[str] = None,
     ):
         self.model_name = model_name
         self.det_thresh = det_thresh
         self.det_size = det_size
         self.min_face_size = min_face_size
         self.num_threads = num_threads
+        self.providers = config.get_onnx_providers(device)
+        self.device_label = config.get_device_label(self.providers)
 
-        print(f"[FaceEngine] Initializing InsightFace '{model_name}' (CPU, threads={num_threads})...")
+        print(f"[FaceEngine] Initializing InsightFace '{model_name}' ({self.device_label}, threads={num_threads})...")
 
-        # Configure ONNX Runtime thread count & graph optimization for Raspberry Pi 5
+        # Configure ONNX Runtime thread count & graph optimization
         opts = ort.SessionOptions()
         opts.intra_op_num_threads = num_threads
         opts.inter_op_num_threads = 1
@@ -37,7 +42,7 @@ class FaceEngine:
         self.app = FaceAnalysis(
             name=self.model_name,
             allowed_modules=["detection", "recognition"],
-            providers=["CPUExecutionProvider"],
+            providers=self.providers,
         )
         # InsightFace's model_zoo.get_model drops sess_options, so apply them explicitly per model
         for model in self.app.models.values():
@@ -49,16 +54,17 @@ class FaceEngine:
                     model.session = ort.InferenceSession(
                         model_path,
                         sess_options=opts,
-                        providers=["CPUExecutionProvider"],
+                        providers=self.providers,
                     )
                 except Exception:
                     pass
+        ctx_id = 0 if self.providers[0] != "CPUExecutionProvider" else -1
         self.app.prepare(
-            ctx_id=0,
+            ctx_id=ctx_id,
             det_thresh=self.det_thresh,
             det_size=self.det_size,
         )
-        print("[FaceEngine] InsightFace engine ready.")
+        print(f"[FaceEngine] InsightFace engine ready ({self.device_label}).")
 
     def analyze(self, frame: np.ndarray) -> List[Any]:
         """Detect and extract embeddings for all faces in frame."""

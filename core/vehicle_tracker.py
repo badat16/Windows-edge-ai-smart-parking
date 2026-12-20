@@ -154,10 +154,16 @@ class VehicleTracker:
         imgsz: int = 320,
         enable_roi: bool = None,
         roi_polygons: List[List[Tuple[int, int]]] = None,
+        device: Optional[str] = None,
     ):
         self.conf_thresh = conf_thresh
         self.iou_thresh = iou_thresh
         self.imgsz = imgsz
+        self.providers = config.get_onnx_providers(device)
+        self.device_label = config.get_device_label(self.providers)
+        self._yolo_device = 0 if "CUDAExecutionProvider" in self.providers else "cpu"
+        self._dml_bound = False
+        self._onnx_path: Optional[str] = None
 
         # Crossing Line Settings (Vạch cắt ngang)
         self.enable_crossing_line = getattr(config, "ENABLE_CROSSING_LINE_FILTER", True)
@@ -182,14 +188,15 @@ class VehicleTracker:
                     "poly": np.array(pts, dtype=np.int32),
                 }
 
-        # Prefer ONNX format for maximum CPU speed on Raspberry Pi 5
+        # Prefer ONNX format for fast ONNX Runtime inference (CPU / DirectML / CUDA)
         onnx_path = str(model_path).rsplit(".", 1)[0] + ".onnx"
         if os.path.exists(onnx_path):
+            self._onnx_path = onnx_path
             self.model = YOLO(onnx_path, task="detect")
-            print(f"[VehicleTracker] Loaded optimized ONNX model: {onnx_path}")
+            print(f"[VehicleTracker] Loaded optimized ONNX model: {onnx_path} ({self.device_label})")
         else:
             self.model = YOLO(str(model_path))
-            print(f"[VehicleTracker] Loaded PyTorch model: {model_path} (imgsz={imgsz})")
+            print(f"[VehicleTracker] Loaded PyTorch model: {model_path} ({self.device_label}, imgsz={imgsz})")
 
         self.tracker = LightweightTracker(iou_threshold=track_score, max_missed=max_missed)
         self.names = self.model.names if hasattr(self.model, "names") else {}
@@ -314,7 +321,31 @@ class VehicleTracker:
         h, w = frame.shape[:2]
         self._update_bounds_for_frame(h, w)
 
-        results = self.model(frame, conf=self.conf_thresh, iou=self.iou_thresh, imgsz=self.imgsz, verbose=False)
+        results = self.model(
+            frame,
+            conf=self.conf_thresh,
+            iou=self.iou_thresh,
+            imgsz=self.imgsz,
+            device=self._yolo_device,
+            verbose=False,
+        )
+        # If DirectML is selected for ONNX, rebind Ultralytics's internal ONNX Runtime session once
+        if (
+            not self._dml_bound
+            and self._onnx_path
+            and self.providers
+            and self.providers[0] == "DmlExecutionProvider"
+        ):
+            self._dml_bound = True
+            try:
+                import onnxruntime as ort
+
+                backend = getattr(getattr(self.model, "predictor", None), "model", None)
+                if backend is not None and hasattr(backend, "session"):
+                    backend.session = ort.InferenceSession(self._onnx_path, providers=self.providers)
+                    print("[VehicleTracker] Bound ONNX Runtime session to DirectML GPU.")
+            except Exception as e:
+                print(f"[VehicleTracker Warning] DirectML bind skipped ({e}); continuing on CPU.")
         detections = []
 
         for result in results:

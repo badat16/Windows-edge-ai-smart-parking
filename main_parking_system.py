@@ -175,6 +175,9 @@ class DualCameraSmartParking:
         self.db = ParkingDatabase(config.DB_PATH)
 
         # 2. Initialize Vehicle Tracker for Camera 0 (Overhead Tracking)
+        active_providers = config.get_onnx_providers(config.INFERENCE_DEVICE)
+        print(f"[Init] Active AI Inference Backend: {config.get_device_label(active_providers)} ({active_providers})")
+
         print("[Init] Initializing Vehicle Tracker (YOLO ONNX)...")
         self.tracker = VehicleTracker(
             model_path=str(config.CAR_TRACKING_MODEL),
@@ -183,6 +186,7 @@ class DualCameraSmartParking:
             track_score=config.TRACK_SCORE_THRESHOLD,
             max_missed=config.TRACK_MAX_MISSED,
             imgsz=config.CAR_TRACKING_IMGSIZE,
+            device=config.INFERENCE_DEVICE,
         )
 
         # 3. Initialize Face Engine & Plate Engine for Camera 1 (Gate)
@@ -193,6 +197,7 @@ class DualCameraSmartParking:
             det_size=config.FACE_DET_SIZE,
             min_face_size=config.FACE_MIN_SIZE,
             num_threads=config.ONNX_NUM_THREADS,
+            device=config.INFERENCE_DEVICE,
         )
 
         print("[Init] Initializing Plate Engine (YOLOv5 LP)...")
@@ -203,7 +208,7 @@ class DualCameraSmartParking:
             det_conf=config.PLATE_DET_CONF,
             ocr_conf=config.PLATE_OCR_CONF,
             img_size=config.PLATE_IMG_SIZE,
-            device="cpu",
+            device=config.INFERENCE_DEVICE,
         )
 
         # 4. Initialize Camera 0 (Tracking Camera - Full 30 FPS)
@@ -1629,6 +1634,13 @@ def main():
     parser.add_argument("--no-web", action="store_true", help="Disable Web Dashboard server")
     parser.add_argument("--web-port", type=int, default=5000, help="Web Dashboard server port (default 5000)")
     parser.add_argument("--https", action="store_true", help="Enable HTTPS (self-signed SSL) for browser webcam access over LAN")
+    parser.add_argument(
+        "--device",
+        type=str,
+        choices=["auto", "cpu", "gpu", "cuda", "dml"],
+        default=None,
+        help="ONNX inference device: auto (default), cpu, gpu, cuda (NVIDIA), or dml (AMD/Intel/NVIDIA DirectML)",
+    )
     args = parser.parse_args()
 
     if args.no_web:
@@ -1637,6 +1649,8 @@ def main():
         config.WEB_PORT = args.web_port
     if args.https:
         config.WEB_ENABLE_HTTPS = True
+    if args.device:
+        config.INFERENCE_DEVICE = args.device
 
     app = DualCameraSmartParking(
         cam_tracking_src=args.cam_tracking,
