@@ -4,11 +4,6 @@ __pycache__/
 *$py.class
 *.pyd
 *.so
-*/__pycache__/
-*/*/__pycache__/
-*/*/*/__pycache__/
-
-# C & C++ build artifacts
 *.obj
 *.exe
 *.dll
@@ -19,33 +14,23 @@ __pycache__/
 venv/
 env/
 ENV/
-*/.venv/
-*/venv/
-*/*/.venv/
-*/*/.venv*/
-*/*/venv/
 
-# IDE & Editors
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
-*.sublime-project
-*.sublime-workspace
+# Runtime databases, snapshots, SSL certificates & benchmark outputs
+*.db
+*.db-wal
+*.db-shm
+snapshots/
+certs/
+runs/
+benchmark_tools/results/
+benchmark_tools/datasets/tracking/videos/*.mp4
 
-# OS Generated
-.DS_Store
-Thumbs.db
-Desktop.ini
-ehthumbs.db
-
-# Jupyter Notebook Checkpoints
-.ipynb_checkpoints/
-*/.ipynb_checkpoints/
-
-# Temporary run artifacts & caches
+# Large / temporary weights & caches
+yolo*.pt
 *.log
+*.rar
+*.zip
+1.4.1'
 crop.jpg
 cache.jpg
 cache_ch.jpg
@@ -53,11 +38,28 @@ edge.jpg
 line.jpg
 res.jpg
 check_cache/
-*/check_cache/
 
 # Private / thesis documents (never push)
 Docs/
 docs/
 
-# Git sub-folders if any
+# Local legacy / experiment backup folders (kept locally, excluded from GitHub)
+Car detection/
+Face Reg/
+License-Plate-Recognition-main/
+Plate detection/
+smart_parking_rpi5/
+Dataset-boundingbox.rar
+
+# IDE, Jupyter & OS generated
+.vscode/
+.idea/
+.ipynb_checkpoints/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
+ehthumbs.db
 **/.gitattributes.bak
