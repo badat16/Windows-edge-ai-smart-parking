@@ -55,5 +55,9 @@ res.jpg
 check_cache/
 */check_cache/
 
+# Private / thesis documents (never push)
+Docs/
+docs/
+
 # Git sub-folders if any
 **/.gitattributes.bak
