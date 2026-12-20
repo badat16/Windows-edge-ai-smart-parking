@@ -4,8 +4,12 @@ Powered by Ultralytics YOLOv8 & centroid-velocity tracking.
 """
 
 from typing import List, Tuple, Dict, Any, Optional
+import os
 import cv2
 import numpy as np
+
+# Prevent Ultralytics AutoUpdate from overwriting onnxruntime-directml / onnxruntime-gpu
+os.environ.setdefault("YOLO_AUTOINSTALL", "False")
 from ultralytics import YOLO
 
 
