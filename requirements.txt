@@ -1,9 +1,7 @@
-# Requirements for Smart Parking System on Raspberry Pi 5 (ARM64 / Python 3.11 - 3.13)
+# Requirements for Smart Parking System — Windows Edition (Python 3.11 / 3.12)
 
-# Core Deep Learning & Computer Vision
+# Core Deep Learning & Computer Vision (ONNX Runtime)
 numpy>=1.24.0
-torch>=2.0.0
-torchvision>=0.15.0
 ultralytics>=8.0.0
 opencv-python>=4.8.0
 onnxruntime>=1.16.0
@@ -28,7 +26,3 @@ aiortc>=1.10.0
 av>=14.0.0
 cryptography>=42.0.0
 zeroconf>=0.130.0
-
-# Hardware Control (Raspberry Pi 5 GPIO Servos & Push Buttons - Linux only)
-gpiozero>=2.0.0; sys_platform == 'linux'
-lgpio>=0.2.2; sys_platform == 'linux'

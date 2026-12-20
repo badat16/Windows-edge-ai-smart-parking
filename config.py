@@ -1,13 +1,10 @@
 """
-Configuration file for Smart Parking System on Raspberry Pi 5.
-Contains hardware settings, AI model paths, detection thresholds, and camera options.
+Configuration file for Smart Parking System (Windows Edition).
+Contains AI model paths, detection thresholds, camera indices, ROI slots, and Web Dashboard options.
 """
 
 from pathlib import Path
 import os
-import sys
-
-IS_WINDOWS = sys.platform == "win32"
 
 # Base paths
 BASE_DIR = Path(__file__).resolve().parent
@@ -16,7 +13,7 @@ YOLOV5_DIR = BASE_DIR / "yolov5"
 DB_PATH = BASE_DIR / "parking_system.db"
 SNAPSHOTS_DIR = BASE_DIR / "snapshots"
 
-# Snapshot Storage & Auto-Cleanup Settings (keeps Raspberry Pi storage bounded)
+# Snapshot Storage & Auto-Cleanup Settings
 SNAPSHOT_JPEG_QUALITY = 75         # ~30-50 KB per 640x480 image
 SNAPSHOT_MAX_STORAGE_MB = 500      # Auto-delete oldest snapshots if folder exceeds 500 MB
 SNAPSHOT_RETENTION_DAYS = 30       # Auto-delete snapshots older than 30 days
@@ -28,52 +25,23 @@ CAR_TRACKING_MODEL = MODELS_DIR / "best.onnx"
 FACE_MODEL_NAME = "buffalo_sc"
 
 # =============================================================================
-# Hardware Barrier & Push Button Settings (Raspberry Pi 5 GPIO)
+# Barrier Simulation Settings (Windows PC/Laptop — No GPIO hardware required)
 # =============================================================================
-ENABLE_HARDWARE_BARRIER = not IS_WINDOWS
+ENABLE_HARDWARE_BARRIER = False
+BARRIER_AUTO_CLOSE_DELAY = 5.0   # Tự động đóng barrier mô phỏng sau 5 giây khi vào/ra thành công
+BARRIER_MOVE_TIME = 0.40
+BUTTON_COOLDOWN_TIME = 2.0
 
-# GPIO Pin Configuration (Raspberry Pi 5 Pinout)
-SERVO_ENTRY_PIN = 5      # Physical Pin 29 (GPIO05) - Servo Vào (SG90 9G 180°)
-SERVO_EXIT_PIN = 6       # Physical Pin 31 (GPIO06) - Servo Ra (SG90 9G 180°)
-BUTTON_ENTRY_PIN = 23    # Physical Pin 16 (GPIO23) - Nút Nhấn Vào (NO -> Pin 16, COM -> Pin 14 GND)
-BUTTON_EXIT_PIN = 24     # Physical Pin 18 (GPIO24) - Nút Nhấn Ra (NO -> Pin 18, COM -> Pin 20 GND)
-
-# SG90 180° Servo Angles (0° - 180°)
-# 0°: Thanh barrier hạ ngang (Đóng cổng)
-# 90°: Thanh barrier nâng đứng (Mở cổng)
-BARRIER_ENTRY_CLOSED_ANGLE = 0
-BARRIER_ENTRY_OPEN_ANGLE = 90
-BARRIER_EXIT_CLOSED_ANGLE = 0
-BARRIER_EXIT_OPEN_ANGLE = 90
-
-# SG90 Pulse Widths (seconds)
-SERVO_MIN_PULSE_WIDTH = 0.0005   # 0.5ms (0°)
-SERVO_MAX_PULSE_WIDTH = 0.0024   # 2.4ms (180°)
-
-# Timing & Behavior (seconds)
-BARRIER_AUTO_CLOSE_DELAY = 5.0   # Tự động đóng barrier sau 5 giây khi vào/ra thành công
-BARRIER_MOVE_TIME = 0.40         # Thời gian cấp xung vừa đủ SG90 xoay 90° (~0.25s) rồi ngắt ngay (giảm tối đa rung jitter)
-BUTTON_DEBOUNCE_TIME = 0.20      # Thời gian chống dội tiếp điểm nút nhấn (hardware debounce)
-BUTTON_COOLDOWN_TIME = 2.0       # Thời gian chờ tối thiểu giữa 2 lần nhấn nút (chống lặp lệnh)
-
-# Camera Settings
-if IS_WINDOWS:
-    # Windows DirectShow/MSMF webcam indices (0 = primary webcam, 1 = secondary USB webcam)
-    # You can also override with a video file path or RTSP URL via --cam-tracking / --cam-gate.
-    TRACKING_CAMERA_SOURCE = 0
-    GATE_CAMERA_SOURCE = 1
-else:
-    # Pinned Linux V4L2 by-id symlinks prevent /dev/video0 <-> /dev/video2 swaps across reboots/USB replugs.
-    # You can also override with an integer index (0, 2), a /dev/videoN path, or an RTSP/video URL.
-    TRACKING_CAMERA_SOURCE = "/dev/v4l/by-id/usb-Jieli_Technology_USB_Composite_Device-video-index0"  # Overhead Logitech UVC (046d:081b)
-    GATE_CAMERA_SOURCE = "/dev/v4l/by-id/usb-046d_081b_A61D0560-video-index0"  # Entry/Exit Gate USB Cam
+# Camera Settings (Windows DirectShow / MSMF)
+# Use integer webcam indices (0, 1), a local video file path, or an RTSP URL.
+TRACKING_CAMERA_SOURCE = 0       # Overhead / Primary Webcam (or video file via --cam-tracking)
+GATE_CAMERA_SOURCE = 1           # Entry/Exit Gate Webcam (pass --cam-gate 0 if using a single webcam)
 CAMERA_SOURCE = TRACKING_CAMERA_SOURCE
 CAMERA_WIDTH = 640
 CAMERA_HEIGHT = 480
 TRACKING_CAMERA_FPS = 30
-GATE_CAMERA_FPS = 15        # Balanced 15 FPS at hardware level to save CPU/USB bandwidth for tracking
+GATE_CAMERA_FPS = 15
 CAMERA_FPS = 30
-# Set to True if using the official Raspberry Pi Camera Module (v2, v3, HQ) with libcamera/Picamera2
 USE_PICAMERA2 = False
 CAMERA_RECONNECT_INTERVAL = 2.0            # Seconds between auto-reconnect attempts
 CAMERA_MAX_FAILURES_BEFORE_RECONNECT = 15  # Consecutive read failures before re-opening device
@@ -178,22 +146,22 @@ SLOT_VACANT_COLOR = (0, 255, 0)     # Green for empty spot
 SLOT_OCCUPIED_COLOR = (0, 0, 255)   # Red for occupied spot
 ROI_FILL_ALPHA = 0.00   # 100% transparent interior (bên trong trong suốt, chỉ vẽ viền)
 
-# Performance & Multiprocessing (Raspberry Pi 5 has 4 Cortex-A76 cores; Windows auto-scales)
-ONNX_NUM_THREADS = max(4, (os.cpu_count() or 4) // 2) if IS_WINDOWS else 4
+# Performance & Multiprocessing (auto-scaled for Windows multi-core CPUs)
+ONNX_NUM_THREADS = max(4, (os.cpu_count() or 4) // 2)
 SKIP_FRAMES = 1  # Process every frame (0), or skip frames (1, 2) to reduce CPU load
 
 # GUI / Display
-ENABLE_GUI = True  # Set to False when running headless over SSH without X11
-ENABLE_FULLSCREEN = not IS_WINDOWS  # Fullscreen on Pi 5 touch screen; windowed by default on Windows (press [T] to toggle)
-GUI_WINDOW_WIDTH = 800    # Native display width (matches 5-inch 800x480 HDMI/DSI screen)
-GUI_WINDOW_HEIGHT = 480   # Native display height (matches 5-inch 800x480 HDMI/DSI screen)
+ENABLE_GUI = True
+ENABLE_FULLSCREEN = False  # Windowed mode by default on Windows (press [T] to toggle fullscreen)
+GUI_WINDOW_WIDTH = 800
+GUI_WINDOW_HEIGHT = 480
 
-# Voice / Speaker Announcements (Offline pre-generated Vietnamese neural TTS clips)
+# Voice / Speaker Announcements (Offline Vietnamese WAV clips via native Windows winsound)
 ENABLE_VOICE_AUDIO = True
 VOICE_AUDIO_DIR = BASE_DIR / "assets" / "audio"
-VOICE_VOLUME = 1.0        # PipeWire playback volume multiplier (0.0 - 1.5)
+VOICE_VOLUME = 1.0
 
-# Web Server Settings (Flask Dashboard for Raspberry Pi 5)
+# Web Server Settings (Flask Dashboard)
 ENABLE_WEB_SERVER = True
 WEB_HOST = "0.0.0.0"
 WEB_PORT = 5000
@@ -206,7 +174,7 @@ WEB_SSL_CERT = BASE_DIR / "certs" / "cert.pem"
 WEB_SSL_KEY = BASE_DIR / "certs" / "key.pem"
 WEB_ADMIN_USERNAME = "admin"
 WEB_ADMIN_PASSWORD = "1"
-WEB_SECRET_KEY = os.environ.get("SMART_PARKING_SECRET_KEY", "pi5-smart-parking-secret-key-2026")
+WEB_SECRET_KEY = os.environ.get("SMART_PARKING_SECRET_KEY", "win-smart-parking-secret-key-2026")
 WEB_STREAM_QUALITY = 70  # JPEG Compression Quality (1-100) for MJPEG stream
 WEB_STREAM_FPS = 15      # Stream frame rate throttle to minimize CPU / Network load
 
