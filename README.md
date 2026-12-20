@@ -1,8 +1,7 @@
 # 🚗 Smart Parking Management & Vehicle Localization System (Windows Edition)
 
 <p align="center">
-  <b>Hệ thống Quản lý Bãi đỗ xe Thông minh & Định vị Phương tiện — Phiên bản Windows</b><br/>
-  <sub>100% ONNX Runtime • Dual-Factor Face + License Plate Verification • 12-Slot Real-Time Localization • WebRTC/HTTPS Dashboard • Offline Vietnamese Voice (`winsound`)</sub>
+  <b>100% ONNX Runtime • Dual-Factor Face + License Plate Verification • 12-Slot Real-Time Localization • WebRTC/HTTPS Dashboard • Offline Vietnamese Voice (<code>winsound</code>)</b>
 </p>
 
 <p align="center">
@@ -14,40 +13,40 @@
   <img src="https://img.shields.io/badge/License-MIT-green" alt="MIT License" />
 </p>
 
-> 💡 **Tìm phiên bản phần cứng cho Raspberry Pi 5 (GPIO Servo + nút nhấn + PipeWire)?** Xem tại repo riêng: **[Pi5-edge-ai-smart-parking](https://github.com/badat16/Pi5-edge-ai-smart-parking)**
+> 💡 **Looking for the Raspberry Pi 5 hardware edition (GPIO Servos + Push Buttons + PipeWire)?** See the companion repository: **[Pi5-edge-ai-smart-parking](https://github.com/badat16/Pi5-edge-ai-smart-parking)**
 
 ---
 
-## 📌 Tổng quan (Overview)
+## 📌 Overview
 
-Đây là phiên bản **thuần Windows (PC / Laptop)** của hệ thống **Quản lý Bãi đỗ xe Thông minh & Định vị Phương tiện**, sử dụng **100% ONNX Runtime** — hoạt động hoàn toàn offline trên mạng LAN hoặc máy cục bộ mà không cần cloud hay phần cứng GPIO ngoài.
+This is the **Windows Desktop (PC / Laptop) Edition** of the **Edge AI Smart Parking Management & Vehicle Localization System**, powered by **100% ONNX Runtime** — running fully offline on a local PC or LAN with zero cloud dependency and no external GPIO hardware required.
 
-Hệ thống kết hợp **2 camera USB** (hoặc dùng chung 1 webcam / file video để demo) cùng **4 mô hình AI ONNX** để tự động hóa toàn bộ quy trình quản lý bãi xe:
-- Xác thực cổng vào/ra 2 lớp (**Biển số xe + Khuôn mặt tài xế**).
-- Định vị phương tiện theo thời gian thực trên **12 ô đỗ (`A1–D3`)** và tính năng **Tìm xe bằng khuôn mặt (Find My Car)**.
-- Tính phí gửi xe tự động (VNĐ), mô phỏng đóng/mở barrier, phát thông báo giọng nói tiếng Việt offline qua **`winsound`**, và quản trị trực tuyến qua **Web Dashboard (Flask + WebRTC UDP)**.
-
----
-
-## ✨ Tính năng nổi bật (Key Features)
-
-- **🔐 Xác thực cổng vào/ra 2 lớp (Dual-Factor Gate Verification)**
-  - **Check-in:** Chạy song song **InsightFace (`buffalo_sc`, embedding 512 chiều)** và **ALPR (`LP_detector_nano_61.onnx` + `FastPlateOCR CCT-XS` bỏ phiếu 5 khung hình early-exit)**. Tự động chặn khi bãi đầy (`12/12`) hoặc biển số đang có phiên gửi hoạt động.
-  - **Check-out:** Bắt buộc khớp đồng thời **Biển số xe** và **Khuôn mặt tài xế** (`Cosine Similarity ≥ 0.45`, **FAR = 0%**). Tự động tính thời gian gửi, cước phí VNĐ, lưu ảnh snapshot đối soát và kích hoạt mở barrier mô phỏng.
-- **📍 Định vị 12 ô đỗ thời gian thực & Tự khôi phục (`A1–D3`)**
-  - Camera toàn cảnh sử dụng **YOLOv8 ONNX (`best.onnx`) + LightweightTracker** giám sát 4 khu (`A, B, C, D` — 12 ô đỗ) với công cụ hiệu chuẩn ROI 4 góc (`select_roi.py`) chống méo góc rộng (**độ chính xác 12/12 ô = 100%**).
-  - Lưu trữ `slot_id` vào **SQLite WAL** và tự động khôi phục liên kết biển số ↔ xe khi khởi động lại hoặc bị che khuất tạm thời.
-- **🖥️ Giao diện Desktop & 🔊 Giọng nói tiếng Việt Offline (`winsound`)**
-  - Giao diện hợp nhất có thể kéo giãn linh hoạt (nhấn `T` để bật/tắt Fullscreen) với thanh trạng thái 3 màu (**Xám**: Sẵn sàng, **Xanh**: Thành công, **Đỏ**: Lỗi/Thử lại).
-  - **25 file giọng nói tiếng Việt** tạo sẵn (`assets/audio/*.wav`, 3.7 MB), phát bất đồng bộ trực tiếp bằng module `winsound` có sẵn của Windows — không cần cài thêm phần mềm phát âm thanh ngoài.
-- **🌐 Web Dashboard phân quyền (Flask + WebRTC UDP)**
-  - **Cổng Khách hàng (`/`):** Không cần đăng nhập. Quét khuôn mặt **Tìm xe của tôi (Find My Car)**, hiển thị bản đồ 12 ô nhấp nháy vị trí xe và cước phí tạm tính.
-  - **Trang Quản trị (`/admin`):** Đăng nhập bảo mật session (`HTTP 401` cho toàn bộ Admin API). Xem trực tiếp 2 camera độ trễ thấp bằng **WebRTC UDP** (tự fallback MJPEG), sửa biển số trực tiếp, duyệt ra thủ công, xem ảnh snapshot Vào/Ra, điều khiển barrier từ xa.
-  - **Báo cáo & Thống kê (`/admin/reports`):** Biểu đồ lưu lượng theo ngày/giờ, doanh thu, lọc lịch sử phiên và xuất **CSV (UTF-8 BOM)** / **Excel (`.xlsx`)**.
+Instead of relying on RFID cards or per-slot ultrasonic sensors, the system combines **two USB webcams** (or a single shared webcam / local video file for quick demos) with **four ONNX Runtime deep learning models** to automate the entire parking workflow:
+- Strict **two-factor gate verification** (**License Plate + Driver Face**).
+- Real-time vehicle localization across **12 parking slots (`A1–D3`)** and face-based **Find My Car**.
+- Automatic parking fee calculation (VNĐ), simulated barrier control, offline Vietnamese voice announcements via native Windows **`winsound`**, and a role-based **Web Dashboard (Flask + WebRTC UDP)**.
 
 ---
 
-## 🏗️ Kiến trúc Hệ thống (System Architecture)
+## ✨ Key Features
+
+- **🔐 Strict Dual-Factor Gate Verification (Plate + Face)**
+  - **Check-in**: Runs **InsightFace (`buffalo_sc`, 512-D embedding)** and **ALPR (`LP_detector_nano_61.onnx` + `FastPlateOCR CCT-XS` with 5-frame early-exit voting)** in parallel. Automatically enforces **full-lot capacity blocking (12/12)** and **duplicate active plate blocking**.
+  - **Check-out**: Requires an exact match on **both** License Plate and Driver Face (`Cosine Similarity ≥ 0.45`, **FAR = 0%**). Automatically calculates parking duration & fee (VNĐ), saves an exit verification snapshot, and triggers the simulated exit barrier.
+- **📍 Real-Time 12-Slot Localization & Auto-Recovery (`A1–D3`)**
+  - Overhead **YOLOv8 ONNX (`best.onnx`) + LightweightTracker** monitors 4 zones (`A–D`, 12 slots) with **4-corner perspective ROI calibration** (`select_roi.py`) to compensate for wide-angle lens distortion (**100% slot accuracy**).
+  - Persists `slot_id` in **SQLite WAL** and automatically restores plate-to-vehicle bindings across restarts or temporary occlusions.
+- **🖥️ Desktop GUI & 🔊 Offline Vietnamese Voice (`winsound`)**
+  - Resizable unified OpenCV interface (press `T` to toggle Fullscreen) with live zone statistics, touch/mouse-friendly controls, and a **3-state bottom status banner** (**Gray**: Ready, **Green**: Success, **Red**: Retry + error reason).
+  - **25 pre-generated Vietnamese voice clips** (`assets/audio/*.wav`, 3.7 MB total) played asynchronously via Python's built-in Windows `winsound` module — zero external audio players required, including dynamic spoken slot guidance (*"Đã tìm thấy xe của bạn, đang đỗ tại ô A2, khu A"*).
+- **🌐 Role-Based Web Dashboard (Flask + WebRTC UDP)**
+  - **Guest Portal (`/`)**: No login required. Face-scan **Find My Car** (supports multiple vehicles per driver) with a **pulsing 12-slot mini-map** and live estimated fee.
+  - **Admin Console (`/admin`)**: Session-protected (`HTTP 401` enforced on all admin APIs). Ultra-low-latency **WebRTC UDP** dual-camera streams (with lazy MJPEG fallback), inline plate editing, manual exit approval, Entry/Exit snapshot viewer, and remote barrier control.
+  - **Analytics & Reports (`/admin/reports`)**: Daily/hourly traffic charts, revenue KPIs, session filtering, and native **CSV (UTF-8 BOM)** & **Excel (`.xlsx`)** export.
+
+---
+
+## 🏗️ System Architecture
 
 ```mermaid
 flowchart LR
@@ -86,55 +85,55 @@ flowchart LR
 
 ---
 
-## 📁 Cấu trúc Dự án (Project Structure)
+## 📁 Project Structure
 
 ```text
 .
-├── main_parking_system.py       # Ứng dụng chính tích hợp Dual-Camera, AI, GUI & Web Dashboard
-├── config.py                    # Cấu hình Windows (Camera indices, ONNX threads, ROI 12 ô, cước phí)
-├── database.py                  # Lớp quản lý SQLite WAL, session vào/ra, tính phí & dọn snapshot tự động
-├── requirements.txt             # Thư viện Python cho Windows (100% không phụ thuộc Linux/GPIO)
-├── setup_windows.ps1            # Script cài đặt tự động 1-click trên Windows (PowerShell)
-├── run_windows.ps1              # Script khởi chạy nhanh ứng dụng trên Windows (PowerShell)
-├── select_roi.py                # Công cụ chọn tọa độ 4 góc ROI cho 12 ô đỗ và vạch cắt ngang
-├── generate_roi_preview.py      # Xuất ảnh kiểm tra vùng ROI đã cấu hình
-├── demo_plate.py                # Demo nhận diện biển số (ALPR ONNX)
-├── demo_fast_alpr.py            # Demo benchmark FastPlateOCR
-├── demo_face.py                 # Demo nhận diện khuôn mặt (InsightFace buffalo_sc)
-├── demo_tracking.py             # Demo phát hiện & theo dõi xe + trạng thái 12 ô đỗ
-├── test_camera.py               # Công cụ kiểm tra webcam trên Windows
+├── main_parking_system.py       # Main dual-camera application (AI, GUI, Barrier Sim & Web Dashboard)
+├── config.py                    # Windows configuration (camera indices, ONNX threads, 12-slot ROI, tariffs)
+├── database.py                  # SQLite WAL manager, check-in/out sessions, fee billing & snapshot cleanup
+├── requirements.txt             # Windows Python dependencies (zero Linux/GPIO dependencies)
+├── setup_windows.ps1            # One-click automated Windows setup script (PowerShell)
+├── run_windows.ps1              # Quick Windows launcher script (PowerShell)
+├── select_roi.py                # Interactive 4-corner ROI calibration tool for 12 slots & crossing line
+├── generate_roi_preview.py      # Render preview image of configured ROI zones
+├── demo_plate.py                # Standalone ALPR demo (ONNX plate detector + OCR)
+├── demo_fast_alpr.py            # FastPlateOCR benchmark demo
+├── demo_face.py                 # Standalone driver face recognition demo (InsightFace buffalo_sc)
+├── demo_tracking.py             # Standalone vehicle tracking & 12-slot occupancy demo
+├── test_camera.py               # Windows webcam diagnostic utility
 ├── core/
-│   ├── camera_stream.py         # Luồng camera đa luồng DirectShow/MSMF + auto-reconnect
-│   ├── plate_engine.py          # Engine ALPR (LP_detector_nano_61.onnx + FastPlateOCR ONNX)
-│   ├── face_engine.py           # Engine nhận diện khuôn mặt (InsightFace buffalo_sc ONNX)
-│   ├── vehicle_tracker.py       # Theo dõi phương tiện (YOLOv8 best.onnx + LightweightTracker)
-│   ├── barrier_controller.py    # Bộ điều khiển barrier chế độ Simulation (tự động đóng sau 5s)
-│   ├── voice_notifier.py        # Phát 25 file giọng nói tiếng Việt offline qua winsound
-│   ├── mdns_service.py          # Quảng bá tên miền nội bộ smartparking.local (Zeroconf)
-│   └── utils_rotate.py          # Tiền xử lý xoay thẳng ảnh biển số (deskew)
+│   ├── camera_stream.py         # Multi-threaded DirectShow/MSMF camera manager with auto-reconnect
+│   ├── plate_engine.py          # ALPR engine (LP_detector_nano_61.onnx + FastPlateOCR ONNX)
+│   ├── face_engine.py           # Face recognition engine (InsightFace buffalo_sc ONNX)
+│   ├── vehicle_tracker.py       # Overhead vehicle tracker (YOLOv8 best.onnx + LightweightTracker)
+│   ├── barrier_controller.py    # Simulated entry/exit barrier controller (auto-close after 5s)
+│   ├── voice_notifier.py        # Asynchronous offline Vietnamese voice announcer via winsound
+│   ├── mdns_service.py          # Local mDNS discovery (smartparking.local via Zeroconf)
+│   └── utils_rotate.py          # License plate deskew preprocessing utilities
 ├── web/
-│   ├── app.py                   # Flask Web Server, REST API, Auth & MJPEG/WebRTC sync
-│   ├── webrtc.py                # Truyền phát video WebRTC UDP độ trễ thấp (aiortc)
-│   ├── export_utils.py          # Xuất báo cáo CSV (UTF-8 BOM) & Excel (.xlsx)
-│   ├── templates/               # Giao diện Guest, Admin, Login, Reports
-│   └── static/                  # CSS & JS cho Web Dashboard
+│   ├── app.py                   # Flask server, REST API, authentication & MJPEG/WebRTC sync
+│   ├── webrtc.py                # Low-latency WebRTC UDP video streaming (aiortc)
+│   ├── export_utils.py          # CSV (UTF-8 BOM) & Excel (.xlsx) report exporter
+│   ├── templates/               # Guest, Admin, Login & Reports HTML templates
+│   └── static/                  # Dashboard CSS & JavaScript assets
 ├── models/
-│   ├── best.onnx                # Model YOLOv8 ONNX phát hiện & theo dõi xe
-│   ├── LP_detector_nano_61.onnx # Model YOLOv5n ONNX phát hiện biển số xe Việt Nam
-│   └── download_models.py       # Script kiểm tra & tải tự động model InsightFace/ONNX
-├── assets/audio/                # 25 file âm thanh thông báo tiếng Việt (.wav, 100% offline)
-├── benchmark_tools/             # Bộ công cụ đánh giá hiệu năng (ALPR, Face, Slot, DB)
-├── test_images/                 # Ảnh mẫu kiểm thử nhanh
-└── LICENSE                      # Giấy phép MIT
+│   ├── best.onnx                # YOLOv8 ONNX vehicle detection & tracking model
+│   ├── LP_detector_nano_61.onnx # YOLOv5n ONNX Vietnamese license plate detector
+│   └── download_models.py       # Model verification & InsightFace auto-downloader
+├── assets/audio/                # 25 offline Vietnamese voice announcement clips (.wav)
+├── benchmark_tools/             # Subsystem benchmark suite (ALPR, Face, Slots, Database)
+├── test_images/                 # Sample images for quick testing
+└── LICENSE                      # MIT License
 ```
 
 ---
 
-## 🚀 Cài đặt & Khởi chạy trên Windows (Quick Start)
+## 🚀 Quick Start (Windows)
 
-**Yêu cầu:** Windows 10 / 11 (64-bit), Python **3.11** hoặc **3.12**, tối thiểu 1 Webcam (hoặc file video test).
+**Prerequisites:** Windows 10 / 11 (64-bit), Python **3.11** or **3.12**, and at least 1 USB Webcam (or a local test video).
 
-### Bước 1: Clone & cài đặt tự động 1-click
+### Step 1: Clone & One-Click Automated Setup
 ```powershell
 git clone https://github.com/badat16/Smart-Parking-Management-And-Vehicle-Localization-System-Using-Face-And-License-Plate-Recognition.git
 cd Smart-Parking-Management-And-Vehicle-Localization-System-Using-Face-And-License-Plate-Recognition
@@ -142,47 +141,47 @@ cd Smart-Parking-Management-And-Vehicle-Localization-System-Using-Face-And-Licen
 .\setup_windows.ps1
 ```
 
-### Bước 2: Khởi chạy hệ thống
+### Step 2: Launch the System
 ```powershell
-# Chạy mặc định với 2 webcam (Camera 0 = Toàn cảnh, Camera 1 = Cổng vào/ra)
+# Default dual-webcam mode (Camera 0 = Overhead Tracking, Camera 1 = Entry/Exit Gate)
 .\run_windows.ps1
 
-# Nếu PC/Laptop chỉ có 1 webcam (dùng chung Camera 0 cho cả Tracking & Gate)
+# Single-webcam mode (share Camera 0 for both Tracking & Gate)
 .\run_windows.ps1 --cam-tracking 0 --cam-gate 0
 
-# Test bằng file video có sẵn cho camera toàn cảnh + webcam 0 cho cổng
+# Test with a local video file for overhead tracking + Webcam 0 for gate
 .\run_windows.ps1 --cam-tracking path\to\video.mp4 --cam-gate 0
 
-# Chạy chế độ Headless (chỉ bật Web Dashboard, không mở cửa sổ OpenCV)
+# Headless mode (Web Dashboard only, no OpenCV GUI window)
 .\run_windows.ps1 --headless --web-port 5000
 ```
 
-### Chạy các demo riêng lẻ
+### Standalone Demos
 ```powershell
 .\.venv\Scripts\Activate.ps1
-python demo_plate.py --image test_images\bien_so.jpg   # Test ALPR trên ảnh mẫu
-python demo_face.py                                    # Test nhận diện khuôn mặt qua webcam
-python demo_tracking.py --source 0                     # Test theo dõi xe & 12 ô đỗ
-python select_roi.py                                   # Hiệu chuẩn lại tọa độ 12 ô đỗ
+python demo_plate.py --image test_images\bien_so.jpg   # Test ALPR on a sample image
+python demo_face.py                                    # Test face recognition via webcam
+python demo_tracking.py --source 0                     # Test vehicle tracking & 12-slot ROI
+python select_roi.py                                   # Recalibrate 12-slot ROI coordinates
 ```
 
 ---
 
-## 🎮 Phím tắt & Truy cập Web Dashboard
+## 🎮 Keyboard Shortcuts & Web Dashboard
 
-| Phím / Đường dẫn | Chức năng |
+| Key / URL | Action |
 | :--- | :--- |
-| Phím **`I`** | Thực hiện **Check-in** (quét Biển số + Khuôn mặt + mở barrier mô phỏng) |
-| Phím **`O`** | Thực hiện **Check-out** (đối soát Biển số + Khuôn mặt + tính phí + mở barrier mô phỏng) |
-| Phím **`F`** | **Find My Car** (quét khuôn mặt tài xế để chỉ vị trí ô đỗ & phát giọng nói) |
-| Phím **`T`** | Chuyển đổi chế độ **Cửa sổ / Fullscreen** |
-| Phím **`Q`** | Tắt hệ thống an toàn (giải phóng camera & DB) |
-| `http://localhost:5000/` | **Cổng Khách hàng (Guest Portal)** — Tìm xe & xem trạng thái bãi trống |
-| `http://localhost:5000/admin` | **Trang Quản trị (Admin Console)** — Mặc định `admin` / `1` (chỉnh trong `config.py`) |
-| `http://localhost:5000/admin/reports` | **Báo cáo Doanh thu & Lưu lượng** — Xuất CSV / Excel |
+| **`I`** | Trigger **Check-in** (scan Plate + Face + open simulated entry barrier) |
+| **`O`** | Trigger **Check-out** (verify Plate + Face + calculate fee + open simulated exit barrier) |
+| **`F`** | **Find My Car** (scan driver face to locate parked slot & play voice guidance) |
+| **`T`** | Toggle **Windowed / Fullscreen** mode |
+| **`Q`** | Graceful shutdown (releases cameras & closes SQLite WAL cleanly) |
+| `http://localhost:5000/` | **Guest Portal** — Find My Car & live parking availability map |
+| `http://localhost:5000/admin` | **Admin Console** — Default credentials: `admin` / `1` (configurable in `config.py`) |
+| `http://localhost:5000/admin/reports` | **Analytics & Reports** — Traffic charts, revenue KPIs, CSV / Excel export |
 
 ---
 
-## 📄 Bản quyền (License)
+## 📄 License
 
-Dự án được phát hành theo giấy phép **MIT License** — xem chi tiết tại file [LICENSE](LICENSE).
+This project is licensed under the **MIT License** — see [LICENSE](LICENSE) for details.
